@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: threathunt
+      POSTGRES_USER: threathunt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U threathunt"]
+      interval: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+  api:
+    build: ./backend
+    profiles: ["application"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://threathunt:${POSTGRES_PASSWORD}@db:5432/threathunt
+      REDIS_URL: redis://redis:6379/0
+      EVIDENCE_DIR: /data/evidence
+      LOCAL_INLINE_WORKER: "false"
+    command: ["sh", "-c", "python -m orchestrator.migrate && python -m orchestrator.seed && uvicorn orchestrator.main:app --host 0.0.0.0 --port 8017"]
+    ports: ["127.0.0.1:8017:8017"]
+    volumes: ["evidence:/data/evidence"]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  worker:
+    build: ./backend
+    profiles: ["application"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://threathunt:${POSTGRES_PASSWORD}@db:5432/threathunt
+      REDIS_URL: redis://redis:6379/0
+      EVIDENCE_DIR: /data/evidence
+      LOCAL_INLINE_WORKER: "false"
+    command: ["celery", "-A", "orchestrator.workflows:celery", "worker", "--loglevel=info", "--concurrency=2"]
+    volumes: ["evidence:/data/evidence"]
+    depends_on:
+      api: {condition: service_started}
+volumes:
+  postgres:
+  redis:
+  evidence:

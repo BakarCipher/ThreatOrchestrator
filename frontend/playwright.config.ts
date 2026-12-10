@@ -1,0 +1,3 @@
+import {defineConfig} from '@playwright/test';
+const python=process.platform==='win32'?'..\\.venv\\Scripts\\python':'python';
+export default defineConfig({testDir:'e2e',fullyParallel:false,workers:1,timeout:60000,use:{baseURL:'http://127.0.0.1:5174',headless:true,...(process.env.SOAR_BROWSER_CHANNEL?{channel:process.env.SOAR_BROWSER_CHANNEL}:{}),viewport:{width:1440,height:1000},screenshot:'only-on-failure',trace:'retain-on-failure'},webServer:[{command:python+' -m orchestrator_tests.browser_server',cwd:'../backend',url:'http://127.0.0.1:8020/api/health',timeout:60000,reuseExistingServer:false},{command:'npm run dev -- --port 5174 --strictPort',env:{SOAR_API_TARGET:'http://127.0.0.1:8020'},url:'http://127.0.0.1:5174',timeout:60000,reuseExistingServer:false}]});
