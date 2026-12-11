@@ -4,6 +4,17 @@
 
 BakarCipher ThreatOrchestrator is a local-first security orchestration, automation, and response (SOAR) and threat intelligence workspace. It brings alert triage, incident investigation, indicator enrichment, and approval-driven response into one application. Dashboard metrics come from stored activity, missing intelligence is shown as unknown, and the default workspace starts without synthetic threats.
 
+## 🖥️ Application Preview
+
+![BakarCipher ThreatOrchestrator Application Preview](./frontend/qa/landing.png)
+
+**Detect. Enrich. Orchestrate. Respond.**
+
+*Security Orchestration, Automation and Response Platform.*
+
+---
+
+
 ## Features
 
 - Ingest and triage alerts, deduplicate by source and external identifier, and promote alerts to incidents.
